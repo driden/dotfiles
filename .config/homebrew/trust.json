@@ -4,6 +4,7 @@
     "hashicorp/tap/vault"
   ],
   "trustedcasks": [
+    "anomalyco/tap/hex",
     "nikitabobko/tap/aerospace"
   ],
   "trustedtaps": [

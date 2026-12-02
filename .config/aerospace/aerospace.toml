@@ -189,7 +189,7 @@ automatically-unhide-macos-hidden-apps = true
 
 [[on-window-detected]]
     if.window-title-regex-substring = 'Floorp'
-    run = 'move-node-to-workspace 4'
+    run = 'move-node-to-workspace 1'
 
 [[on-window-detected]]
     if.window-title-regex-substring = 'Vesktop'
