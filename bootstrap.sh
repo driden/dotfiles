@@ -9,7 +9,8 @@ set -euo pipefail
 #   4. Install Comic Code
 #   5. Post install steps (set OS level options, etc)
 
-DOTFILES_DIR="$HOME/code/dotfiles"
+# exported: postinstall/arch.sh reads it under set -u
+export DOTFILES_DIR="$HOME/code/dotfiles"
 SETUP_DIR="$DOTFILES_DIR/setup"
 
 BLUE=$'\033[1;34m'
@@ -71,9 +72,12 @@ run_platform_setup() {
     log "Running platform setup: $PLATFORM"
     bash "$SETUP_DIR/$PLATFORM.sh"
 
-    [ -f "$HOME/.zprofile" ] && source "$HOME/.zprofile" 2>/dev/null || true
+    # setup/*.sh runs in a child process, so its PATH changes don't reach us
+    for brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+        [ -x "$brew" ] && eval "$("$brew" shellenv)" && break
+    done
     [ -f "$HOME/.profile" ] && source "$HOME/.profile" 2>/dev/null || true
-    export PATH="$HOME/.local/bin:$PATH"
+    export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"
 }
 
 install_mise() {
@@ -83,7 +87,7 @@ install_mise() {
     if command -v mise &>/dev/null; then
         ok "mise already installed"
     else
-        curl https://mise.run | sh
+        curl -fsSL https://mise.run | sh
         export PATH="$HOME/.local/bin:$PATH"
         ok "mise installed"
     fi
@@ -139,20 +143,18 @@ install_fonts() {
     local font_tmp
     local font_zip
     font_tmp="$(mktemp -d)"
+    # clear the trap too, or it fires on every later function return with font_tmp unset
+    trap 'rm -rf "$font_tmp"; trap - RETURN' RETURN
     font_zip="$font_tmp/ComicCode.zip"
 
-    curl -L "$font_url" -o "$font_zip" || die "Failed to download fonts"
-    unzip -o "$font_zip" -d "$font_tmp"
+    curl -fsSL "$font_url" -o "$font_zip" || die "Failed to download fonts"
+    unzip -oq "$font_zip" -d "$font_tmp" || die "Font download is not a valid zip"
 
-    if [ "$PLATFORM" = "macos" ]; then
-        cp "$font_tmp"/**/*.{ttf,otf} "$HOME/Library/Fonts/" 2>/dev/null || true
-    else
-        mkdir -p "$HOME/.local/share/fonts"
-        cp "$font_tmp"/**/*.{ttf,otf} "$HOME/.local/share/fonts/" 2>/dev/null || true
-        fc-cache -f "$HOME/.local/share/fonts"
-    fi
+    mkdir -p "$font_dir"
+    find "$font_tmp" -type f \( -name '*.ttf' -o -name '*.otf' \) -exec cp {} "$font_dir/" \;
+    [ -f "$font_dir/Comic Code.otf" ] || die "Comic Code.otf not found in the download"
+    [ "$PLATFORM" = "macos" ] || fc-cache -f "$font_dir"
 
-    rm -rf "$font_tmp"
     ok "Fonts installed"
 }
 
@@ -169,23 +171,27 @@ run_postinstall() {
 }
 
 install_tpm() {
-    log "Installing tpm"
-    git clone --depth 1 https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm >/dev/null
+    log "Installing tmux plugins (tpm)"
+    if ! command -v tmux &>/dev/null; then
+        warn "tmux not found, skipping tpm"
+        return
+    fi
+
+    local tpm_dir="$HOME/.tmux/plugins/tpm"
+    if [ -d "$tpm_dir" ]; then
+        ok "tpm already installed"
+    else
+        git clone --depth 1 https://github.com/tmux-plugins/tpm "$tpm_dir"
+    fi
+
+    # Headless install of the @plugin entries in ~/.tmux.conf (needs link_dotfiles first)
+    "$tpm_dir/bin/install_plugins"
+    ok "tmux plugins installed"
 }
 
 summary() {
     log "done"
-    ok "\nBootstrap complete!\n\n"
-    warn "Manual steps remaining:"
-    printf "  - Sign into iCloud: System Settings → Apple ID\n"
-    printf "  - Set keyboard input source to U.S.: System Settings → Keyboard → Input Sources\n"
-    printf "  - Log back in if Dock/Finder look different after macOS settings\n"
-}
-
-setup_tmux_tpm() {
-    if command -v tmux >/dev/null; then
-        git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
-    fi
+    ok "Bootstrap complete!"
 }
 
 main() {
@@ -196,6 +202,7 @@ main() {
     install_mise_tools
     set_default_shell
     link_dotfiles
+    install_tpm
     install_fonts
     run_postinstall
     summary
