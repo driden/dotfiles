@@ -73,7 +73,7 @@ install_git() {
 
     case "$PLATFORM" in
         debian)  sudo apt-get update && sudo apt-get install -y git ;;
-        arch)    sudo pacman -Sy --noconfirm git ;;
+        arch)    sudo pacman -Syu --noconfirm --needed git ;;
         fedora)  sudo dnf install -y git ;;
     esac
     ok "git installed"
