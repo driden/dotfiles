@@ -19,7 +19,6 @@ claude-code = "latest"
 jq = "latest"
 hunk = "latest"
 superhtml = "latest"
-"npm:@opencode-ai/cli" = { version = "next", allow_builds = ["@opencode-ai/cli"] }
 "npm:typescript" = "6"
 fnox = "latest"
 pnpm = "latest"
@@ -27,6 +26,7 @@ pnpm = "latest"
 ollama = "latest"
 engram = "latest"
 worktrunk = "latest"
+"github:anomalyco/opencode" = "latest"
 
 [settings]
 pipx.uvx = true
