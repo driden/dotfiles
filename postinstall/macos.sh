@@ -52,6 +52,9 @@ setup_dock() {
     # This is for aerospace https://nikitabobko.github.io/AeroSpace/guide#a-note-on-mission-control
     defaults write com.apple.dock expose-group-apps -bool true
 
+    # Displays share one Space set, so the Dock stays on the main display (needs logout)
+    defaults write com.apple.spaces spans-displays -bool true
+
     killall Dock
     ok "Dock configured"
 }
