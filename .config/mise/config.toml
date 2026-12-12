@@ -1,3 +1,10 @@
+[bootstrap.packages."macos-app:vicinae"]
+version = "0.31.0"
+url = "https://github.com/vicinaehq/vicinae/releases/download/v{{version}}/Vicinae.dmg"
+sha256 = "0e0cec6e93deee98a55739d01fd3cdbf4cf8ea140277da404adfc7303e0e3268"
+artifact = "Vicinae.app"
+os = "macos/arm64"
+
 [tools]
 go = "latest"
 java = "latest"
@@ -27,6 +34,7 @@ ollama = "latest"
 engram = "latest"
 worktrunk = "latest"
 "github:anomalyco/opencode" = "latest"
+codex = "latest"
 
 [settings]
 pipx.uvx = true
